@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KidCut Studio" />
+  <meta name="theme-color" content="#0d0f14" />
+  <meta name="description" content="KidCut Studio — 4K video editor built for young YouTube creators on iPad and desktop, with YouTube overlays, Subscribe + Bell, custom channel badges, and After Effects-style FX." />
+  <title>KidCut Studio 4K — Video Editor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff1e42'/%3E%3Cpolygon points='25,19 25,45 47,32' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top Studio Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 20" width="24" height="17">
+            <rect x="0" y="0" width="28" height="20" rx="6" fill="#ff1e42" />
+            <polygon points="11,5.5 11,14.5 19.5,10" fill="#ffffff" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>KidCut Studio</h1>
+          <span class="brand-tag" id="resBadgeBtn" role="button" tabindex="0" title="Change resolution & aspect ratio">4K • 16:9</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="history-group">
+          <button class="icon-btn" id="undoBtn" type="button" title="Undo (Ctrl/Cmd+Z)" disabled aria-label="Undo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 14L4 9l5-5" />
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+            </svg>
+            <span class="btn-label">Undo</span>
+          </button>
+          <button class="icon-btn" id="redoBtn" type="button" title="Redo (Ctrl/Cmd+Shift+Z)" disabled aria-label="Redo">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 14l5-5-5-5" />
+              <path d="M4 20v-7a4 4 0 0 1 4-4h12" />
+            </svg>
+            <span class="btn-label">Redo</span>
+          </button>
+        </div>
+
+        <button class="secondary-btn" id="snapBtn" type="button" title="Save 4K YouTube Thumbnail PNG">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+          <span>4K Thumb</span>
+        </button>
+
+        <button class="primary-btn" id="exportBtn" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Export 4K</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Studio Workspace -->
+    <main class="workspace">
+      <!-- Preview Stage Column -->
+      <section class="stage-column" aria-label="Video Preview">
+        <div class="stage-viewport" id="stageViewport">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="previewCanvas" width="1920" height="1080"></canvas>
+            <!-- Floating Touch Toolbar for Selected Overlay -->
+            <div class="overlay-toolbar hidden" id="overlayToolbar" role="toolbar" aria-label="Selected overlay actions">
+              <span class="overlay-pill-name" id="overlaySelectedName">Overlay</span>
+              <button class="mini-btn" id="overlayScaleDownBtn" type="button" title="Smaller">−</button>
+              <button class="mini-btn" id="overlayScaleUpBtn" type="button" title="Bigger">+</button>
+              <button class="mini-btn" id="overlayDuplicateBtn" type="button" title="Duplicate">Copy</button>
+              <button class="mini-btn" id="overlayFrontBtn" type="button" title="Bring to Front">Front</button>
+              <button class="mini-btn danger" id="overlayDeleteBtn" type="button" title="Delete">Delete</button>
+            </div>
+          </div>
+
+          <!-- Toast Notification -->
+          <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- Transport & Quick Edit Controls -->
+        <div class="transport-bar">
+          <div class="transport-left">
+            <button class="touch-chip" id="addMediaQuickBtn" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span>Add Clip</span>
+            </button>
+            <button class="touch-chip" id="splitClipBtn" type="button" title="Split clip at playhead">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" />
+                <line x1="20" y1="4" x2="8.12" y2="15.88" />
+                <line x1="14.47" y1="14.48" x2="20" y2="20" />
+                <line x1="8.12" y1="8.12" x2="12" y2="12" />
+              </svg>
+              <span>Split</span>
+            </button>
+          </div>
+
+          <div class="transport-center">
+            <button class="transport-btn" id="skipStartBtn" type="button" aria-label="Jump to start" title="Jump to start">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <rect x="4" y="5" width="2.8" height="14" rx="1" />
+                <polygon points="19,5 9,12 19,19" />
+              </svg>
+            </button>
+            <button class="play-btn" id="playPauseBtn" type="button" aria-label="Play or Pause">
+              <svg id="playIcon" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <polygon points="6,4 20,12 6,20" />
+              </svg>
+              <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                <rect x="6" y="4" width="4.5" height="16" rx="1.2" />
+                <rect x="13.5" y="4" width="4.5" height="16" rx="1.2" />
+              </svg>
+            </button>
+            <div class="timecode" id="timecodeDisplay">
+              <span id="currentTimeLabel">00:00.0</span>
+              <span class="time-sep">/</span>
+              <span id="totalTimeLabel">00:12.0</span>
+            </div>
+          </div>
+
+          <div class="transport-right">
+            <button class="touch-chip" id="muteBtn" type="button" title="Mute / Unmute">
+              <svg id="volOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <svg id="volOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Tool Drawer / Inspector -->
+      <aside class="inspector" aria-label="Editing Tools">
+        <nav class="tool-tabs" role="tablist">
+          <button class="tab-btn active" data-tab="fx" role="tab" aria-selected="true" type="button">
+            <span class="tab-emoji">⚡</span>
+            <span>FX</span>
+          </button>
+          <button class="tab-btn" data-tab="youtube" role="tab" aria-selected="false" type="button">
+            <span class="tab-emoji">▶</span>
+            <span>YouTube</span>
+          </button>
+          <button class="tab-btn" data-tab="badge" role="tab" aria-selected="false" type="button">
+            <span class="tab-emoji">🛡️</span>
+            <span>Badge</span>
+          </button>
+          <button class="tab-btn" data-tab="text" role="tab" aria-selected="false" type="button">
+            <span class="tab-emoji">Aa</span>
+            <span>Text</span>
+          </button>
+          <button class="tab-btn" data-tab="clips" role="tab" aria-selected="false" type="button">
+            <span class="tab-emoji">🎬</span>
+            <span>Clips</span>
+          </button>
+          <button class="tab-btn" data-tab="sound" role="tab" aria-selected="false" type="button">
+            <span class="tab-emoji">🎵</span>
+            <span>Sound</span>
+          </button>
+        </nav>
+
+        <div class="panel-scroll">
+          <!-- FX PANEL -->
+          <section class="tool-panel active" id="panel-fx" role="tabpanel">
+            <div class="panel-header">
+              <h2>After Effects FX</h2>
+              <button class="text-btn" id="resetFxBtn" type="button">Reset FX</button>
+            </div>
+
+            <div class="preset-row" aria-label="One-tap FX Presets">
+              <button class="preset-pill" data-preset="gamer" type="button">🎮 Pro Gamer</button>
+              <button class="preset-pill" data-preset="anime" type="button">⚡ Anime Hype</button>
+              <button class="preset-pill" data-preset="glitch" type="button">📺 Cyber Glitch</button>
+              <button class="preset-pill" data-preset="clean" type="button">✨ Clean Pop</button>
+            </div>
+
+            <div class="fx-list" id="fxList">
+              <!-- Populated by app.js -->
+            </div>
+
+            <div class="bpm-box">
+              <label for="bpmSelect">Beat Zoom Speed</label>
+              <div class="segmented" id="bpmSegment">
+                <button type="button" data-bpm="95">95 BPM</button>
+                <button type="button" data-bpm="120" class="active">120 BPM</button>
+                <button type="button" data-bpm="145">145 BPM</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- YOUTUBE OVERLAYS PANEL -->
+          <section class="tool-panel" id="panel-youtube" role="tabpanel">
+            <div class="panel-header">
+              <h2>YouTube Overlays</h2>
+            </div>
+            <p class="helper-note">Tap to drop onto your video. Drag with 1 finger to move, or pinch with 2 fingers on iPad to resize!</p>
+
+            <div class="yt-grid">
+              <button class="yt-card featured" data-add-overlay="subscribeBell" type="button">
+                <div class="yt-preview sub-preview">
+                  <span class="fake-sub-pill">SUBSCRIBE</span>
+                  <span class="fake-bell">🔔</span>
+                </div>
+                <strong>Subscribe + Bell</strong>
+                <span>Animated click &amp; ring!</span>
+              </button>
+
+              <button class="yt-card" data-add-overlay="ytRed" type="button">
+                <div class="yt-preview">
+                  <span class="fake-yt-logo red">▶</span>
+                </div>
+                <strong>YouTube Red</strong>
+                <span>Classic play logo</span>
+              </button>
+
+              <button class="yt-card" data-add-overlay="ytGold" type="button">
+                <div class="yt-preview">
+                  <span class="fake-yt-logo gold">▶</span>
+                </div>
+                <strong>Gold Play Button</strong>
+                <span>1M creator award</span>
+              </button>
+
+              <button class="yt-card" data-add-overlay="ytSilver" type="button">
+                <div class="yt-preview">
+                  <span class="fake-yt-logo silver">▶</span>
+                </div>
+                <strong>Silver Play</strong>
+                <span>100K creator award</span>
+              </button>
+
+              <button class="yt-card" data-add-overlay="ytLive" type="button">
+                <div class="yt-preview">
+                  <span class="fake-live-pill">● LIVE</span>
+                </div>
+                <strong>LIVE Badge</strong>
+                <span>Pulsing stream tag</span>
+              </button>
+
+              <button class="yt-card" data-add-overlay="ytNew" type="button">
+                <div class="yt-preview">
+                  <span class="fake-new-pill">NEW VIDEO</span>
+                </div>
+                <strong>NEW VIDEO</strong>
+                <span>Corner hype tag</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- CUSTOM CHANNEL BADGE PANEL -->
+          <section class="tool-panel" id="panel-badge" role="tabpanel">
+            <div class="panel-header">
+              <h2>Channel Badge</h2>
+            </div>
+
+            <button class="action-wide-btn" id="toggleChannelBadgeBtn" type="button">
+              + Add / Update Badge on Video
+            </button>
+
+            <div class="form-group">
+              <label for="channelNameInput">Channel Name</label>
+              <input type="text" id="channelNameInput" value="@SuperKidTV" maxlength="24" placeholder="@YourChannel" />
+            </div>
+
+            <div class="form-group">
+              <label for="channelTagInput">Sub Goal / Tagline</label>
+              <input type="text" id="channelTagInput" value="ROAD TO 10K SUBS" maxlength="28" placeholder="ROAD TO 10K" />
+            </div>
+
+            <div class="form-group">
+              <label>Channel Avatar Icon</label>
+              <div class="avatar-picker" id="avatarPicker">
+                <button type="button" data-avatar="🎮" class="active">🎮</button>
+                <button type="button" data-avatar="🚀">🚀</button>
+                <button type="button" data-avatar="⚡">⚡</button>
+                <button type="button" data-avatar="🦖">🦖</button>
+                <button type="button" data-avatar="🔥">🔥</button>
+                <button type="button" data-avatar="🏆">🏆</button>
+                <button type="button" data-avatar="⚽">⚽</button>
+                <button type="button" data-avatar="🤖">🤖</button>
+                <button type="button" data-avatar="🐉">🐉</button>
+                <button type="button" data-avatar="⭐">⭐</button>
+              </div>
+              <div class="avatar-upload-row">
+                <button class="secondary-btn small" id="uploadAvatarBtn" type="button">Upload Avatar Photo</button>
+                <button class="text-btn hidden" id="clearAvatarBtn" type="button">Use Emoji</button>
+                <input type="file" id="avatarFileInput" accept="image/*" class="hidden" />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Badge Theme</label>
+              <div class="theme-grid" id="badgeThemePicker">
+                <button type="button" data-theme="dark" class="active">Dark Glass</button>
+                <button type="button" data-theme="red">YouTube Red</button>
+                <button type="button" data-theme="cyan">Neon Cyan</button>
+                <button type="button" data-theme="gold">Gold Pro</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- TEXT / TITLES PANEL -->
+          <section class="tool-panel" id="panel-text" role="tabpanel">
+            <div class="panel-header">
+              <h2>Big Titles</h2>
+            </div>
+
+            <div class="form-group">
+              <label for="titleTextInput">Caption Text</label>
+              <input type="text" id="titleTextInput" value="EPIC WIN!!" maxlength="40" placeholder="Type your title..." />
+            </div>
+
+            <div class="form-group">
+              <label>Title Style</label>
+              <div class="theme-grid" id="textStylePicker">
+                <button type="button" data-style="pop" class="active">Yellow Pop</button>
+                <button type="button" data-style="yt">YouTube Red</button>
+                <button type="button" data-style="cyan">Cyber Cyan</button>
+                <button type="button" data-style="white">Clean Bold</button>
+              </div>
+            </div>
+
+            <button class="action-wide-btn" id="addTitleBtn" type="button">+ Add Title to Video</button>
+            <p class="helper-note">Tip: Tap any title on the video to drag, resize, or edit its text.</p>
+          </section>
+
+          <!-- CLIPS PANEL -->
+          <section class="tool-panel" id="panel-clips" role="tabpanel">
+            <div class="panel-header">
+              <h2>Video Clips</h2>
+            </div>
+
+            <div class="clip-import-stack">
+              <button class="action-wide-btn" id="importMediaBtn" type="button">
+                + Import Video or Photo (iPad / Files)
+              </button>
+              <button class="secondary-btn full" id="addDemoClipBtn" type="button">
+                + Add Animated Action Clip
+              </button>
+              <input type="file" id="mediaFileInput" accept="video/*,image/*" multiple class="hidden" />
+            </div>
+
+            <div class="selected-clip-card" id="selectedClipCard">
+              <div class="clip-card-head">
+                <strong id="selectedClipTitle">Demo Intro Clip</strong>
+                <span id="selectedClipDur">6.0s</span>
+              </div>
+
+              <div class="form-group">
+                <label>Playback Speed</label>
+                <div class="segmented" id="clipSpeedSegment">
+                  <button type="button" data-speed="0.5">0.5x</button>
+                  <button type="button" data-speed="1" class="active">1x</button>
+                  <button type="button" data-speed="1.5">1.5x</button>
+                  <button type="button" data-speed="2">2x</button>
+                </div>
+              </div>
+
+              <div class="clip-actions-row">
+                <button class="secondary-btn small" id="moveClipLeftBtn" type="button">◀ Move</button>
+                <button class="secondary-btn small" id="moveClipRightBtn" type="button">Move ▶</button>
+                <button class="secondary-btn small" id="dupClipBtn" type="button">Copy</button>
+                <button class="secondary-btn small danger" id="delClipBtn" type="button">Delete</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- SOUND PANEL -->
+          <section class="tool-panel" id="panel-sound" role="tabpanel">
+            <div class="panel-header">
+              <h2>Music &amp; Sound FX</h2>
+            </div>
+
+            <div class="form-group">
+              <label>Creator Background Beat</label>
+              <div class="theme-grid" id="beatPicker">
+                <button type="button" data-beat="off" class="active">Off</button>
+                <button type="button" data-beat="hype">Hype Beat</button>
+                <button type="button" data-beat="arcade">Arcade Synth</button>
+                <button type="button" data-beat="chill">Chill Lo-Fi</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <div class="slider-label-row">
+                <label for="musicVolSlider">Music Volume</label>
+                <span id="musicVolVal">65%</span>
+              </div>
+              <input type="range" id="musicVolSlider" min="0" max="100" value="65" />
+            </div>
+
+            <div class="form-group">
+              <label>Tap to Drop Sound FX at Playhead</label>
+              <div class="sfx-grid">
+                <button class="sfx-pad" data-sfx="ding" type="button">🔔 Sub Ding</button>
+                <button class="sfx-pad" data-sfx="boom" type="button">💥 Bass Boom</button>
+                <button class="sfx-pad" data-sfx="whoosh" type="button">💨 Whoosh</button>
+                <button class="sfx-pad" data-sfx="horn" type="button">🎺 Hype Horn</button>
+              </div>
+            </div>
+
+            <button class="secondary-btn full" id="importAudioBtn" type="button">+ Import Custom Music (MP3 / M4A)</button>
+            <input type="file" id="audioFileInput" accept="audio/*" class="hidden" />
+            <div class="custom-audio-info hidden" id="customAudioInfo">
+              <span id="customAudioName">Track.mp3</span>
+              <button class="text-btn" id="removeAudioBtn" type="button">Remove</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Multi-Track Touch Timeline -->
+    <section class="timeline-dock" aria-label="Video Timeline">
+      <div class="timeline-header">
+        <span class="timeline-title">Timeline</span>
+        <div class="timeline-hints">
+          <span>Drag playhead to scrub • Drag clip edges to trim</span>
+        </div>
+      </div>
+
+      <div class="timeline-scroll" id="timelineScroll">
+        <div class="timeline-canvas" id="timelineCanvas">
+          <div class="time-ruler" id="timeRuler"></div>
+
+          <div class="track-row">
+            <div class="track-label">VIDEO</div>
+            <div class="track-lane" id="videoTrackLane"></div>
+          </div>
+
+          <div class="track-row">
+            <div class="track-label">FX / YT</div>
+            <div class="track-lane" id="overlayTrackLane"></div>
+          </div>
+
+          <!-- Scrubbable Playhead -->
+          <div class="playhead" id="playhead">
+            <div class="playhead-cap"></div>
+            <div class="playhead-line"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Export & Settings Modal -->
+  <div class="modal-backdrop hidden" id="exportModal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="exportModalTitle">Export 4K Video</h2>
+        <button class="icon-close" id="closeExportModalBtn" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Video Quality</label>
+          <div class="segmented" id="exportResSegment">
+            <button type="button" data-res="4k" class="active">4K UHD</button>
+            <button type="button" data-res="1080p">1080p HD</button>
+            <button type="button" data-res="720p">720p Fast</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Aspect Ratio</label>
+          <div class="segmented" id="exportAspectSegment">
+            <button type="button" data-aspect="16:9" class="active">16:9 YouTube</button>
+            <button type="button" data-aspect="9:16">9:16 Shorts</button>
+            <button type="button" data-aspect="1:1">1:1 Square</button>
+          </div>
+        </div>
+
+        <div class="export-spec" id="exportSpecLabel">Output: 3840 × 2160 @ 30fps</div>
+
+        <div class="progress-wrap hidden" id="exportProgressWrap">
+          <div class="progress-bar">
+            <div class="progress-fill" id="exportProgressFill"></div>
+          </div>
+          <div class="progress-text" id="exportProgressText">Rendering 4K frames... 0%</div>
+        </div>
+
+        <div class="export-done hidden" id="exportDoneBox">
+          <p>Your video is ready! Tap below to save it to your iPad or computer.</p>
+          <a class="primary-btn full" id="downloadVideoLink" download="KidCut-Studio-4K.mp4">Save Video File</a>
+        </div>
+      </div>
+
+      <div class="modal-foot">
+        <button class="secondary-btn" id="cancelExportBtn" type="button">Close</button>
+        <button class="primary-btn" id="startExportBtn" type="button">Render &amp; Export</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
