@@ -76,19 +76,23 @@
         <div class="stage-viewport" id="stageViewport">
           <div class="canvas-frame" id="canvasFrame">
             <canvas id="previewCanvas" width="1920" height="1080"></canvas>
-            <!-- Floating Touch Toolbar for Selected Overlay -->
-            <div class="overlay-toolbar hidden" id="overlayToolbar" role="toolbar" aria-label="Selected overlay actions">
-              <span class="overlay-pill-name" id="overlaySelectedName">Overlay</span>
-              <button class="mini-btn" id="overlayScaleDownBtn" type="button" title="Smaller">−</button>
-              <button class="mini-btn" id="overlayScaleUpBtn" type="button" title="Bigger">+</button>
-              <button class="mini-btn" id="overlayDuplicateBtn" type="button" title="Duplicate">Copy</button>
-              <button class="mini-btn" id="overlayFrontBtn" type="button" title="Bring to Front">Front</button>
-              <button class="mini-btn danger" id="overlayDeleteBtn" type="button" title="Delete">Delete</button>
-            </div>
           </div>
 
           <!-- Toast Notification -->
           <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+        </div>
+
+        <!-- Big 1-Tap Touch Toolbar for Selected Sticker (never covers the video!) -->
+        <div class="overlay-toolbar hidden" id="overlayToolbar" role="toolbar" aria-label="Selected sticker actions">
+          <span class="overlay-pill-name" id="overlaySelectedName">Sticker</span>
+          <button class="mini-btn" id="overlayScaleDownBtn" type="button" title="Make Smaller">− Smaller</button>
+          <button class="mini-btn" id="overlayScaleUpBtn" type="button" title="Make Bigger">+ Bigger</button>
+          <button class="mini-btn" id="overlayTiltLeftBtn" type="button" title="Tilt Left">↺ Tilt Left</button>
+          <button class="mini-btn" id="overlayTiltRightBtn" type="button" title="Tilt Right">↻ Tilt Right</button>
+          <button class="mini-btn accent" id="overlayKeepWholeBtn" type="button" title="Keep on screen for the whole video">⏱ Keep Whole Video</button>
+          <button class="mini-btn" id="overlayDuplicateBtn" type="button" title="Duplicate">Copy</button>
+          <button class="mini-btn" id="overlayFrontBtn" type="button" title="Bring to Front">Front</button>
+          <button class="mini-btn danger" id="overlayDeleteBtn" type="button" title="Delete">Delete</button>
         </div>
 
         <!-- Transport & Quick Edit Controls -->
@@ -160,7 +164,7 @@
           </button>
           <button class="tab-btn" data-tab="youtube" role="tab" aria-selected="false" type="button">
             <span class="tab-emoji">▶</span>
-            <span>YouTube</span>
+            <span>Stickers</span>
           </button>
           <button class="tab-btn" data-tab="badge" role="tab" aria-selected="false" type="button">
             <span class="tab-emoji">🛡️</span>
@@ -209,13 +213,20 @@
             </div>
           </section>
 
-          <!-- YOUTUBE OVERLAYS PANEL -->
+          <!-- YOUTUBE & STICKERS PANEL -->
           <section class="tool-panel" id="panel-youtube" role="tabpanel">
             <div class="panel-header">
-              <h2>YouTube Overlays</h2>
+              <h2>YouTube &amp; Stickers</h2>
             </div>
-            <p class="helper-note">Tap to drop onto your video. Drag with 1 finger to move, or pinch with 2 fingers on iPad to resize!</p>
 
+            <button class="action-wide-btn" id="uploadStickerBtn" type="button">
+              + Upload Custom Sticker / PNG
+            </button>
+            <input type="file" id="stickerFileInput" accept="image/*" class="hidden" />
+
+            <p class="helper-note">Tap any sticker to drop it on your video! Tap it on screen for Bigger, Smaller, Tilt &amp; Keep Whole Video.</p>
+
+            <div class="sticker-section-label">YouTube Creator Pack</div>
             <div class="yt-grid">
               <button class="yt-card featured" data-add-overlay="subscribeBell" type="button">
                 <div class="yt-preview sub-preview">
@@ -224,6 +235,30 @@
                 </div>
                 <strong>Subscribe + Bell</strong>
                 <span>Animated click &amp; ring!</span>
+              </button>
+
+              <button class="yt-card featured" data-add-overlay="ytLikeBellShare" type="button">
+                <div class="yt-preview">
+                  <span class="fake-lbs-pill">👍 LIKE • 🔔 BELL • ↗️ SHARE</span>
+                </div>
+                <strong>Like • Bell • Share Bar</strong>
+                <span>Animated creator CTA</span>
+              </button>
+
+              <button class="yt-card" data-add-overlay="ytWordmark" type="button">
+                <div class="yt-preview">
+                  <span class="fake-wordmark">▶ YouTube</span>
+                </div>
+                <strong>YouTube Wordmark</strong>
+                <span>Full logo</span>
+              </button>
+
+              <button class="yt-card" data-add-overlay="ytShorts" type="button">
+                <div class="yt-preview">
+                  <span class="fake-shorts">⚡ Shorts</span>
+                </div>
+                <strong>YouTube Shorts</strong>
+                <span>Shorts emblem</span>
               </button>
 
               <button class="yt-card" data-add-overlay="ytRed" type="button">
@@ -266,6 +301,31 @@
                 <span>Corner hype tag</span>
               </button>
             </div>
+
+            <div class="sticker-section-label">Thumbnail Arrows &amp; Circle</div>
+            <div class="pointer-grid">
+              <button class="pointer-btn" data-add-overlay="arrowRed" type="button">
+                <span class="ptr-icon red">➜</span>
+                <span>Red Arrow</span>
+              </button>
+              <button class="pointer-btn" data-add-overlay="arrowYellow" type="button">
+                <span class="ptr-icon yellow">➜</span>
+                <span>Yellow Arrow</span>
+              </button>
+              <button class="pointer-btn" data-add-overlay="circleRed" type="button">
+                <span class="ptr-icon circle">◯</span>
+                <span>Red Circle</span>
+              </button>
+            </div>
+
+            <div class="sticker-section-label">Comic Starbursts</div>
+            <div class="comic-grid" id="comicStickerGrid"></div>
+
+            <div class="sticker-section-label">Gamer Badges</div>
+            <div class="gamer-grid" id="gamerStickerGrid"></div>
+
+            <div class="sticker-section-label">24 Fun Kid Emojis</div>
+            <div class="emoji-grid" id="emojiStickerGrid"></div>
           </section>
 
           <!-- CUSTOM CHANNEL BADGE PANEL -->
@@ -342,7 +402,7 @@
             </div>
 
             <button class="action-wide-btn" id="addTitleBtn" type="button">+ Add Title to Video</button>
-            <p class="helper-note">Tip: Tap any title on the video to drag, resize, or edit its text.</p>
+            <p class="helper-note">Tip: Tap any title on the video to drag, resize, tilt, or edit its text.</p>
           </section>
 
           <!-- CLIPS PANEL -->
@@ -359,6 +419,15 @@
                 + Add Animated Action Clip
               </button>
               <input type="file" id="mediaFileInput" accept="video/*,image/*" multiple class="hidden" />
+            </div>
+
+            <div class="form-group">
+              <label>Video Fit Mode (Great for vertical iPad/Phone clips!)</label>
+              <div class="segmented" id="videoFitSegment">
+                <button type="button" data-fit="blur-fit" class="active">Fit + Blur BG</button>
+                <button type="button" data-fit="cover">Fill Screen</button>
+                <button type="button" data-fit="contain">Fit</button>
+              </div>
             </div>
 
             <div class="selected-clip-card" id="selectedClipCard">
@@ -389,7 +458,16 @@
           <!-- SOUND PANEL -->
           <section class="tool-panel" id="panel-sound" role="tabpanel">
             <div class="panel-header">
-              <h2>Music &amp; Sound FX</h2>
+              <h2>Voice, Music &amp; SFX</h2>
+            </div>
+
+            <div class="form-group">
+              <div class="slider-label-row">
+                <label for="videoVolSlider">🎤 Video Sound Volume (Voice)</label>
+                <span id="videoVolVal">100%</span>
+              </div>
+              <input type="range" id="videoVolSlider" min="0" max="150" value="100" />
+              <p class="helper-note">Your voice from imported videos is always mixed into the exported 4K video!</p>
             </div>
 
             <div class="form-group">
@@ -404,7 +482,7 @@
 
             <div class="form-group">
               <div class="slider-label-row">
-                <label for="musicVolSlider">Music Volume</label>
+                <label for="musicVolSlider">🎵 Music &amp; SFX Volume</label>
                 <span id="musicVolVal">65%</span>
               </div>
               <input type="range" id="musicVolSlider" min="0" max="100" value="65" />

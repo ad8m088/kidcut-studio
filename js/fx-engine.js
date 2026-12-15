@@ -151,21 +151,23 @@ export class FxEngine {
       return;
     }
 
+    const fitMode = state.videoFitMode || 'blur-fit';
+
     if (clip.type === 'image') {
       // Subtle Ken Burns motion on still photos so they feel alive
-      const zoom = 1 + (info.localPlayTime / Math.max(1, info.duration)) * 0.08;
+      const zoom = 1 + (info.localPlayTime / Math.max(1, info.duration)) * 0.06;
       ctx.save();
       ctx.translate(w / 2, h / 2);
       ctx.scale(zoom, zoom);
       ctx.translate(-w / 2, -h / 2);
-      this.drawCover(ctx, media, media.naturalWidth || media.width, media.naturalHeight || media.height, w, h);
+      this.drawFittedMedia(ctx, media, media.naturalWidth || media.width, media.naturalHeight || media.height, w, h, fitMode);
       ctx.restore();
       return;
     }
 
     if (clip.type === 'video') {
       if (media.readyState >= 2) {
-        this.drawCover(ctx, media, media.videoWidth, media.videoHeight, w, h);
+        this.drawFittedMedia(ctx, media, media.videoWidth, media.videoHeight, w, h, fitMode);
       } else {
         ctx.fillStyle = '#0e131e';
         ctx.fillRect(0, 0, w, h);
@@ -173,9 +175,63 @@ export class FxEngine {
     }
   }
 
+  drawFittedMedia(ctx, source, sw, sh, dw, dh, fitMode) {
+    if (!sw || !sh) return;
+
+    if (fitMode === 'cover') {
+      this.drawCover(ctx, source, sw, sh, dw, dh);
+      return;
+    }
+
+    if (fitMode === 'contain') {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, dw, dh);
+      this.drawContain(ctx, source, sw, sh, dw, dh);
+      return;
+    }
+
+    // 'blur-fit': Draw zoomed, softly blurred background + crisp full uncropped foreground
+    const srcAspect = sw / sh;
+    const dstAspect = dw / dh;
+    const needsBlurBackdrop = Math.abs(srcAspect - dstAspect) > 0.04;
+
+    if (needsBlurBackdrop) {
+      const gCtx = this.glowCtx;
+      const gw = this.glowCanvas.width;
+      const gh = this.glowCanvas.height;
+
+      gCtx.save();
+      gCtx.clearRect(0, 0, gw, gh);
+      const blurPx = Math.max(8, Math.round(gw * 0.045));
+      gCtx.filter = `blur(${blurPx}px) brightness(0.62) saturate(1.25)`;
+      this.drawCover(gCtx, source, sw, sh, gw, gh);
+      gCtx.restore();
+
+      ctx.save();
+      ctx.drawImage(this.glowCanvas, 0, 0, dw, dh);
+      // Soft shadow behind foreground frame
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      ctx.shadowBlur = Math.min(dw, dh) * 0.045;
+      this.drawContain(ctx, source, sw, sh, dw, dh);
+      ctx.restore();
+    } else {
+      this.drawCover(ctx, source, sw, sh, dw, dh);
+    }
+  }
+
   drawCover(ctx, source, sw, sh, dw, dh) {
     if (!sw || !sh) return;
     const scale = Math.max(dw / sw, dh / sh);
+    const rw = sw * scale;
+    const rh = sh * scale;
+    const dx = (dw - rw) / 2;
+    const dy = (dh - rh) / 2;
+    ctx.drawImage(source, dx, dy, rw, rh);
+  }
+
+  drawContain(ctx, source, sw, sh, dw, dh) {
+    if (!sw || !sh) return;
+    const scale = Math.min(dw / sw, dh / sh);
     const rw = sw * scale;
     const rh = sh * scale;
     const dx = (dw - rw) / 2;

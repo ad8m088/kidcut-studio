@@ -304,42 +304,45 @@ input {
   cursor: grabbing;
 }
 
-/* Floating Overlay Selection Bar */
+/* Docked Touch Toolbar for Selected Sticker */
 .overlay-toolbar {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 6px 8px;
-  border-radius: 999px;
-  background: rgba(15, 19, 28, 0.92);
-  border: 1px solid var(--border-strong);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-  z-index: 15;
-  white-space: nowrap;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid rgba(255, 183, 3, 0.38);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
 .overlay-pill-name {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 800;
   color: var(--amber);
-  padding: 0 8px 0 6px;
+  padding: 0 6px;
 }
 
 .mini-btn {
-  min-height: 32px;
-  min-width: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
+  min-height: 38px;
+  min-width: 38px;
+  padding: 0 11px;
+  border-radius: 10px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-elevated);
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 800;
   cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mini-btn.accent {
+  background: rgba(0, 212, 255, 0.16);
+  border-color: rgba(0, 212, 255, 0.45);
+  color: var(--cyan);
 }
 
 .mini-btn:active {
@@ -1350,4 +1353,152 @@ input[type='range']::-webkit-slider-thumb {
   .timeline-hints {
     display: none;
   }
+}
+
+/* New Stickers Panel Sections */
+.sticker-section-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.fake-lbs-pill {
+  background: rgba(13, 17, 25, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff !important;
+  font-size: 0.76rem !important;
+  font-weight: 900;
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+
+.fake-wordmark {
+  background: #10141e;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff !important;
+  font-size: 0.82rem !important;
+  font-weight: 900;
+  padding: 5px 10px;
+  border-radius: 9px;
+}
+
+.fake-shorts {
+  background: rgba(255, 0, 51, 0.2);
+  border: 1px solid rgba(255, 30, 66, 0.55);
+  color: #ffffff !important;
+  font-size: 0.82rem !important;
+  font-weight: 900;
+  padding: 5px 10px;
+  border-radius: 9px;
+}
+
+.pointer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.pointer-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 68px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pointer-btn:active {
+  transform: scale(0.95);
+}
+
+.ptr-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.ptr-icon.red {
+  color: #ff1e42;
+}
+
+.ptr-icon.yellow {
+  color: #ffd400;
+}
+
+.ptr-icon.circle {
+  color: #ff1e42;
+  font-weight: 900;
+}
+
+.comic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.comic-btn {
+  min-height: 44px;
+  border-radius: 11px;
+  border: 2px solid #11141c;
+  font-size: 0.84rem;
+  font-weight: 900;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.comic-btn:active {
+  transform: scale(0.94);
+}
+
+.gamer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.gamer-btn {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.76rem;
+  font-weight: 900;
+  cursor: pointer;
+  text-align: center;
+}
+
+.gamer-btn:active {
+  transform: scale(0.95);
+}
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.emoji-btn {
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  font-size: 1.35rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.emoji-btn:active {
+  transform: scale(0.92);
+  background: var(--bg-hover);
 }

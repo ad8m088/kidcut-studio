@@ -90,6 +90,19 @@ export async function exportVideo({ fxEngine, audioEngine, state, onProgress, ab
     recorder.onerror = (err) => reject(err);
   });
 
+  // Connect all imported video clips into Web Audio bus so original voice is captured in export
+  audioEngine.ensureContext();
+  audioEngine.setVolume(state.musicVolume ?? 0.65, state.muted, state.videoVolume ?? 1.0);
+  for (const clip of state.clips) {
+    if (clip.type === 'video') {
+      const vid = mediaRegistry.get(clip.mediaId);
+      if (vid) {
+        audioEngine.connectVideoElement(vid);
+        vid.pause();
+      }
+    }
+  }
+
   // Reset audio and start recording
   audioEngine.resetPlaybackTracking();
   audioEngine.startCustomAudio(state, 0);
@@ -97,10 +110,20 @@ export async function exportVideo({ fxEngine, audioEngine, state, onProgress, ab
 
   const startWall = performance.now();
 
+  const stopAllExportVideos = () => {
+    for (const clip of state.clips) {
+      if (clip.type === 'video') {
+        const vid = mediaRegistry.get(clip.mediaId);
+        if (vid && !vid.paused) vid.pause();
+      }
+    }
+  };
+
   return await new Promise((resolve, reject) => {
     const step = () => {
       if (abortSignal?.aborted) {
         audioEngine.stopCustomAudio();
+        stopAllExportVideos();
         if (recorder.state !== 'inactive') recorder.stop();
         reject(new Error('Export canceled'));
         return;
@@ -109,20 +132,29 @@ export async function exportVideo({ fxEngine, audioEngine, state, onProgress, ab
       const elapsed = (performance.now() - startWall) / 1000;
       const t = Math.min(totalDur, elapsed);
 
-      // Sync any HTMLVideoElement clip to current mediaTime
+      // Sync active HTMLVideoElement clip and pause non-active ones
       const active = getClipAtTime(state, t);
-      if (active && active.clip.type === 'video') {
-        const vid = mediaRegistry.get(active.clip.mediaId);
-        if (vid && Math.abs(vid.currentTime - active.mediaTime) > 0.25) {
-          try {
-            vid.currentTime = active.mediaTime;
-          } catch {
-            // ignore seek error
+      for (const clip of state.clips) {
+        if (clip.type !== 'video') continue;
+        const vid = mediaRegistry.get(clip.mediaId);
+        if (!vid) continue;
+        if (active && active.clip.id === clip.id) {
+          audioEngine.connectVideoElement(vid);
+          vid.muted = false;
+          vid.volume = 1;
+          vid.playbackRate = clip.speed || 1;
+          if (Math.abs(vid.currentTime - active.mediaTime) > 0.25) {
+            try {
+              vid.currentTime = active.mediaTime;
+            } catch {
+              // ignore seek error
+            }
           }
-        }
-        if (vid && vid.paused) {
-          vid.playbackRate = active.clip.speed || 1;
-          vid.play().catch(() => {});
+          if (vid.paused) {
+            vid.play().catch(() => {});
+          }
+        } else if (!vid.paused) {
+          vid.pause();
         }
       }
 
@@ -135,6 +167,7 @@ export async function exportVideo({ fxEngine, audioEngine, state, onProgress, ab
 
       if (elapsed >= totalDur) {
         audioEngine.stopCustomAudio();
+        stopAllExportVideos();
         if (recorder.state !== 'inactive') recorder.stop();
         recordingFinished.then(resolve).catch(reject);
       } else {

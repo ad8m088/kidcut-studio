@@ -12,7 +12,13 @@ import {
   nextId,
 } from './state.js';
 import { FxEngine } from './fx-engine.js';
-import { drawOverlays, hitTestOverlay } from './overlays.js';
+import {
+  COMIC_BURSTS,
+  GAMER_BADGES,
+  KID_EMOJIS,
+  drawOverlays,
+  hitTestOverlay,
+} from './overlays.js';
 import { AudioEngine } from './audio.js';
 import { exportThumbnail4K, exportVideo, getExportSpec } from './exporter.js';
 
@@ -221,6 +227,11 @@ function renderBadgeControls() {
 
 function renderClipControls() {
   const state = history.state;
+  const fitMode = state.videoFitMode || 'blur-fit';
+  document.querySelectorAll('#videoFitSegment button').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.fit === fitMode);
+  });
+
   const clip = state.clips.find((c) => c.id === state.selectedClipId) || state.clips[0];
   const card = document.getElementById('selectedClipCard');
   if (!clip) {
@@ -238,6 +249,10 @@ function renderClipControls() {
 
 function renderSoundControls() {
   const state = history.state;
+  const vidVolPct = Math.round((state.videoVolume ?? 1.0) * 100);
+  document.getElementById('videoVolSlider').value = vidVolPct;
+  document.getElementById('videoVolVal').textContent = `${vidVolPct}%`;
+
   document.querySelectorAll('#beatPicker button').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.beat === state.beatMode);
   });
@@ -562,7 +577,12 @@ function syncVideoElementsToTime(t, shouldPlay) {
     if (!vid) continue;
 
     if (active && active.clip.id === clip.id) {
-      vid.muted = history.state.muted;
+      if (shouldPlay) {
+        audioEngine.connectVideoElement(vid);
+        audioEngine.setVideoVolume(history.state.videoVolume ?? 1.0, history.state.muted);
+        vid.muted = false;
+        vid.volume = 1;
+      }
       vid.playbackRate = clip.speed || 1;
       if (Math.abs(vid.currentTime - active.mediaTime) > 0.25) {
         try {
@@ -695,7 +715,7 @@ muteBtn.addEventListener('click', () => {
   history.commit((s) => {
     s.muted = !s.muted;
   });
-  audioEngine.setVolume(history.state.musicVolume, history.state.muted);
+  audioEngine.setVolume(history.state.musicVolume, history.state.muted, history.state.videoVolume ?? 1.0);
   refreshAllUI();
 });
 
@@ -731,47 +751,155 @@ document.querySelectorAll('#bpmSegment button').forEach((btn) => {
   });
 });
 
-// YouTube Overlays
+// YouTube & Sticker Overlays
 const OVERLAY_META = {
   subscribeBell: { label: 'Subscribe + Bell', x: 0.74, y: 0.84, scale: 1 },
+  ytLikeBellShare: { label: 'Like • Bell • Share', x: 0.5, y: 0.86, scale: 1 },
+  ytWordmark: { label: 'YouTube Wordmark', x: 0.25, y: 0.14, scale: 0.95 },
+  ytShorts: { label: 'YouTube Shorts', x: 0.82, y: 0.14, scale: 0.95 },
   ytRed: { label: 'YouTube Logo', x: 0.88, y: 0.14, scale: 0.95 },
   ytGold: { label: 'Gold Play Button', x: 0.5, y: 0.28, scale: 1.05 },
   ytSilver: { label: 'Silver Play Button', x: 0.5, y: 0.28, scale: 1.05 },
   ytLive: { label: 'LIVE Badge', x: 0.14, y: 0.12, scale: 0.95 },
   ytNew: { label: 'NEW VIDEO Tag', x: 0.18, y: 0.14, scale: 0.95 },
+  arrowRed: { label: 'Red Arrow', x: 0.5, y: 0.45, scale: 1 },
+  arrowYellow: { label: 'Yellow Arrow', x: 0.5, y: 0.45, scale: 1 },
+  circleRed: { label: 'Red Circle', x: 0.5, y: 0.5, scale: 1 },
 };
+
+function addOverlayItem(item, toastMsg) {
+  const total = getTotalDuration(history.state);
+  const id = nextId('ov');
+  history.commit((s) => {
+    s.overlays.push({
+      rotation: 0,
+      start: 0,
+      end: Math.max(total, 12),
+      ...item,
+      id,
+    });
+    s.selectedOverlayId = id;
+  });
+  refreshAllUI();
+  showToast(toastMsg || `Added ${item.label}!`);
+}
 
 document.querySelectorAll('[data-add-overlay]').forEach((btn) => {
   btn.addEventListener('click', () => {
     const type = btn.dataset.addOverlay;
     const meta = OVERLAY_META[type];
     if (!meta) return;
-    const total = getTotalDuration(history.state);
-    const id = nextId('ov');
-    history.commit((s) => {
-      s.overlays.push({
-        id,
-        type,
-        label: meta.label,
-        x: meta.x,
-        y: meta.y,
-        scale: meta.scale,
-        start: 0,
-        end: Math.max(total, 12),
-      });
-      s.selectedOverlayId = id;
+    if (type === 'subscribeBell' || type === 'ytLikeBellShare') audioEngine.playSfx('ding');
+    addOverlayItem({
+      type,
+      label: meta.label,
+      x: meta.x,
+      y: meta.y,
+      scale: meta.scale,
     });
-    if (type === 'subscribeBell') audioEngine.playSfx('ding');
-    refreshAllUI();
-    showToast(`Added ${meta.label}!`);
   });
 });
 
-// Floating Overlay Toolbar Actions
+// Populate Comic Starbursts Grid
+const comicGrid = document.getElementById('comicStickerGrid');
+for (const c of COMIC_BURSTS) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'comic-btn';
+  btn.style.background = `linear-gradient(135deg, ${c.bg1}, ${c.bg2})`;
+  btn.style.color = c.textCol;
+  btn.textContent = c.text;
+  btn.addEventListener('click', () => {
+    audioEngine.playSfx('boom');
+    addOverlayItem({
+      type: 'comic',
+      label: c.text,
+      text: c.text,
+      x: 0.5,
+      y: 0.34,
+      scale: 1,
+    });
+  });
+  comicGrid.appendChild(btn);
+}
+
+// Populate Gamer Badges Grid
+const gamerGrid = document.getElementById('gamerStickerGrid');
+for (const g of GAMER_BADGES) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'gamer-btn';
+  btn.style.background = `linear-gradient(135deg, ${g.bg1}, ${g.bg2})`;
+  btn.style.color = g.textCol;
+  btn.textContent = `${g.icon} ${g.text}`;
+  btn.addEventListener('click', () => {
+    addOverlayItem({
+      type: 'gamerBadge',
+      badgeId: g.id,
+      text: g.text,
+      label: `${g.icon} ${g.text}`,
+      x: 0.5,
+      y: 0.25,
+      scale: 1,
+    });
+  });
+  gamerGrid.appendChild(btn);
+}
+
+// Populate 24 Fun Kid Emojis Grid
+const emojiGrid = document.getElementById('emojiStickerGrid');
+for (const em of KID_EMOJIS) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'emoji-btn';
+  btn.textContent = em;
+  btn.setAttribute('aria-label', `Add ${em} sticker`);
+  btn.addEventListener('click', () => {
+    addOverlayItem({
+      type: 'emoji',
+      emoji: em,
+      label: `${em} Sticker`,
+      x: 0.5,
+      y: 0.5,
+      scale: 1,
+    });
+  });
+  emojiGrid.appendChild(btn);
+}
+
+// Custom Sticker / PNG Upload
+const stickerFileInput = document.getElementById('stickerFileInput');
+document.getElementById('uploadStickerBtn').addEventListener('click', () => stickerFileInput.click());
+stickerFileInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const mid = nextId('stk');
+    mediaRegistry.set(mid, img);
+    const shortName = file.name.replace(/\.[^/.]+$/, '').slice(0, 16) || 'Custom Sticker';
+    addOverlayItem(
+      {
+        type: 'customImage',
+        mediaId: mid,
+        label: shortName,
+        x: 0.5,
+        y: 0.5,
+        scale: 1,
+      },
+      `Added custom sticker: ${shortName}!`
+    );
+  };
+  img.src = url;
+  stickerFileInput.value = '';
+});
+
+// Floating Overlay Toolbar Actions (Big 1-tap iPad buttons)
 document.getElementById('overlayScaleUpBtn').addEventListener('click', () => {
   history.commit((s) => {
     const ov = s.overlays.find((o) => o.id === s.selectedOverlayId);
-    if (ov) ov.scale = Math.min(2.6, (ov.scale || 1) + 0.15);
+    if (ov) ov.scale = Math.min(2.6, (ov.scale || 1) + 0.18);
   });
   refreshAllUI();
 });
@@ -779,9 +907,38 @@ document.getElementById('overlayScaleUpBtn').addEventListener('click', () => {
 document.getElementById('overlayScaleDownBtn').addEventListener('click', () => {
   history.commit((s) => {
     const ov = s.overlays.find((o) => o.id === s.selectedOverlayId);
-    if (ov) ov.scale = Math.max(0.35, (ov.scale || 1) - 0.15);
+    if (ov) ov.scale = Math.max(0.35, (ov.scale || 1) - 0.18);
   });
   refreshAllUI();
+});
+
+document.getElementById('overlayTiltLeftBtn').addEventListener('click', () => {
+  history.commit((s) => {
+    const ov = s.overlays.find((o) => o.id === s.selectedOverlayId);
+    if (ov) ov.rotation = ((ov.rotation || 0) - 15) % 360;
+  });
+  refreshAllUI();
+});
+
+document.getElementById('overlayTiltRightBtn').addEventListener('click', () => {
+  history.commit((s) => {
+    const ov = s.overlays.find((o) => o.id === s.selectedOverlayId);
+    if (ov) ov.rotation = ((ov.rotation || 0) + 15) % 360;
+  });
+  refreshAllUI();
+});
+
+document.getElementById('overlayKeepWholeBtn').addEventListener('click', () => {
+  const total = getTotalDuration(history.state);
+  history.commit((s) => {
+    const ov = s.overlays.find((o) => o.id === s.selectedOverlayId);
+    if (ov) {
+      ov.start = 0;
+      ov.end = Math.max(total, 12);
+    }
+  });
+  refreshAllUI();
+  showToast('Sticker stays on screen for the whole video!');
 });
 
 document.getElementById('overlayDuplicateBtn').addEventListener('click', () => {
@@ -793,7 +950,7 @@ document.getElementById('overlayDuplicateBtn').addEventListener('click', () => {
     s.selectedOverlayId = copy.id;
   });
   refreshAllUI();
-  showToast('Duplicated overlay');
+  showToast('Duplicated sticker');
 });
 
 document.getElementById('overlayFrontBtn').addEventListener('click', () => {
@@ -813,7 +970,7 @@ document.getElementById('overlayDeleteBtn').addEventListener('click', () => {
     s.selectedOverlayId = null;
   });
   refreshAllUI();
-  showToast('Removed overlay');
+  showToast('Removed sticker');
 });
 
 // Custom Channel Badge Controls
@@ -1063,6 +1220,18 @@ document.getElementById('splitClipBtn').addEventListener('click', () => {
   showToast('Clip split at playhead!');
 });
 
+document.querySelectorAll('#videoFitSegment button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.fit;
+    history.commit((s) => {
+      s.videoFitMode = mode;
+    });
+    refreshAllUI();
+    const label = mode === 'blur-fit' ? 'Fit + Blur Background' : mode === 'cover' ? 'Fill Screen' : 'Fit';
+    showToast(`Video fit: ${label}`);
+  });
+});
+
 document.querySelectorAll('#clipSpeedSegment button').forEach((btn) => {
   btn.addEventListener('click', () => {
     const spd = Number(btn.dataset.speed);
@@ -1121,6 +1290,14 @@ document.getElementById('delClipBtn').addEventListener('click', () => {
 });
 
 // Sound Panel
+document.getElementById('videoVolSlider').addEventListener('input', (e) => {
+  const v = Number(e.target.value) / 100;
+  history.state.videoVolume = v;
+  document.getElementById('videoVolVal').textContent = `${e.target.value}%`;
+  audioEngine.ensureContext();
+  audioEngine.setVideoVolume(v, history.state.muted);
+});
+
 document.querySelectorAll('#beatPicker button').forEach((btn) => {
   btn.addEventListener('click', () => {
     audioEngine.ensureContext();
@@ -1136,7 +1313,7 @@ document.getElementById('musicVolSlider').addEventListener('input', (e) => {
   const v = Number(e.target.value) / 100;
   history.state.musicVolume = v;
   document.getElementById('musicVolVal').textContent = `${e.target.value}%`;
-  audioEngine.setVolume(v, history.state.muted);
+  audioEngine.setVolume(v, history.state.muted, history.state.videoVolume ?? 1.0);
 });
 
 document.querySelectorAll('.sfx-pad').forEach((btn) => {

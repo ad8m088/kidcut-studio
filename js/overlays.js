@@ -1,7 +1,33 @@
 // Crisp 4K vector Canvas renderers & touch hit-testing for:
-// YouTube Logos, Animated Subscribe + Bell, Custom Channel Badge, and Big Titles
+// YouTube Logos, Wordmark, Shorts, Like•Bell•Share, Subscribe + Bell,
+// Thumbnail Arrows & Red Circle, Comic Starbursts, Gamer Badges,
+// 24 Kid Emojis, Custom Uploaded PNG Stickers, Channel Badge, and Big Titles
 
 import { mediaRegistry } from './state.js';
+
+export const KID_EMOJIS = [
+  '⭐', '🔥', '🏆', '👑', '⚡', '🚀',
+  '🎉', '🎮', '❤️', '😂', '😎', '🤩',
+  '🌈', '🦖', '⚽', '🏀', '🍕', '💥',
+  '✨', '🦄', '🎸', '🛸', '🎯', '💯',
+];
+
+export const COMIC_BURSTS = [
+  { text: 'WOW!', bg1: '#ffeb3b', bg2: '#ff9800', stroke: '#11141c', textCol: '#ff1e42' },
+  { text: 'EPIC!', bg1: '#00e5ff', bg2: '#0077ff', stroke: '#ffffff', textCol: '#ffe033' },
+  { text: 'BOOM!', bg1: '#ff3b30', bg2: '#ff9500', stroke: '#11141c', textCol: '#ffffff' },
+  { text: 'OMG!', bg1: '#ff2d55', bg2: '#ff6b00', stroke: '#ffffff', textCol: '#ffe033' },
+  { text: 'LOL!', bg1: '#34c759', bg2: '#00b894', stroke: '#11141c', textCol: '#ffffff' },
+];
+
+export const GAMER_BADGES = [
+  { id: 'victory', icon: '👑', text: 'VICTORY!', bg1: '#f5b800', bg2: '#d97706', border: '#fff3b0', textCol: '#181000' },
+  { id: 'gg', icon: '🎮', text: 'GG!', bg1: '#00b4d8', bg2: '#0077b6', border: '#90e0ef', textCol: '#ffffff' },
+  { id: 'levelup', icon: '⬆️', text: 'LEVEL UP!', bg1: '#22c55e', bg2: '#15803d', border: '#bbf7d0', textCol: '#ffffff' },
+  { id: 'smashlike', icon: '👍', text: 'SMASH LIKE!', bg1: '#ff1e42', bg2: '#b91c1c', border: '#fecaca', textCol: '#ffffff' },
+  { id: 'comment', icon: '💬', text: 'COMMENT BELOW!', bg1: '#1e293b', bg2: '#0f172a', border: '#38bdf8', textCol: '#ffffff' },
+  { id: 'watchnext', icon: '⏭️', text: 'WATCH NEXT!', bg1: '#ff6b00', bg2: '#c2410c', border: '#fed7aa', textCol: '#ffffff' },
+];
 
 function roundRectPath(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
@@ -26,10 +52,40 @@ export function getOverlayDimensions(ov, canvasW, canvasH) {
     case 'ytGold':
     case 'ytSilver':
       return { w: unit * 0.21 * scale, h: unit * 0.148 * scale };
+    case 'ytWordmark':
+      return { w: unit * 0.54 * scale, h: unit * 0.14 * scale };
+    case 'ytShorts':
+      return { w: unit * 0.36 * scale, h: unit * 0.14 * scale };
+    case 'ytLikeBellShare':
+      return { w: unit * 0.62 * scale, h: unit * 0.13 * scale };
     case 'ytLive':
       return { w: unit * 0.23 * scale, h: unit * 0.085 * scale };
     case 'ytNew':
       return { w: unit * 0.29 * scale, h: unit * 0.085 * scale };
+    case 'arrowRed':
+    case 'arrowYellow':
+      return { w: unit * 0.34 * scale, h: unit * 0.18 * scale };
+    case 'circleRed':
+      return { w: unit * 0.34 * scale, h: unit * 0.34 * scale };
+    case 'comic':
+      return { w: unit * 0.38 * scale, h: unit * 0.28 * scale };
+    case 'gamerBadge': {
+      const len = (ov.text || 'VICTORY!').length;
+      return { w: unit * Math.max(0.32, Math.min(0.68, 0.18 + len * 0.032)) * scale, h: unit * 0.13 * scale };
+    }
+    case 'emoji':
+      return { w: unit * 0.22 * scale, h: unit * 0.22 * scale };
+    case 'customImage': {
+      const img = ov.mediaId ? mediaRegistry.get(ov.mediaId) : null;
+      if (img && img.naturalWidth && img.naturalHeight) {
+        const aspect = img.naturalWidth / img.naturalHeight;
+        const base = unit * 0.32 * scale;
+        return aspect >= 1
+          ? { w: base, h: base / aspect }
+          : { w: base * aspect, h: base };
+      }
+      return { w: unit * 0.3 * scale, h: unit * 0.3 * scale };
+    }
     case 'title': {
       const textLen = Math.max(4, (ov.text || 'EPIC WIN!!').length);
       const charW = unit * 0.068 * scale;
@@ -52,9 +108,11 @@ export function drawOverlays(ctx, w, h, state, time, options = {}) {
     const cx = ov.x * w;
     const cy = ov.y * h;
     const dims = getOverlayDimensions(ov, w, h);
+    const rotRad = ((ov.rotation || 0) * Math.PI) / 180;
 
     ctx.save();
     ctx.translate(cx, cy);
+    if (rotRad !== 0) ctx.rotate(rotRad);
 
     switch (ov.type) {
       case 'subscribeBell':
@@ -72,11 +130,41 @@ export function drawOverlays(ctx, w, h, state, time, options = {}) {
       case 'ytSilver':
         drawYouTubeLogo(ctx, dims.w, dims.h, 'silver');
         break;
+      case 'ytWordmark':
+        drawYouTubeWordmark(ctx, dims.w, dims.h);
+        break;
+      case 'ytShorts':
+        drawYouTubeShorts(ctx, dims.w, dims.h);
+        break;
+      case 'ytLikeBellShare':
+        drawLikeBellShare(ctx, dims.w, dims.h, time - ov.start);
+        break;
       case 'ytLive':
         drawLiveBadge(ctx, dims.w, dims.h, time);
         break;
       case 'ytNew':
         drawNewVideoBadge(ctx, dims.w, dims.h, time);
+        break;
+      case 'arrowRed':
+        drawThumbArrow(ctx, dims.w, dims.h, '#ff1e42', '#ffffff');
+        break;
+      case 'arrowYellow':
+        drawThumbArrow(ctx, dims.w, dims.h, '#ffd400', '#11141c');
+        break;
+      case 'circleRed':
+        drawHighlightCircle(ctx, dims.w, dims.h, time);
+        break;
+      case 'comic':
+        drawComicBurst(ctx, dims.w, dims.h, ov, time - ov.start);
+        break;
+      case 'gamerBadge':
+        drawGamerBadge(ctx, dims.w, dims.h, ov);
+        break;
+      case 'emoji':
+        drawEmojiSticker(ctx, dims.w, dims.h, ov.emoji || '⭐');
+        break;
+      case 'customImage':
+        drawCustomImageSticker(ctx, dims.w, dims.h, ov.mediaId);
         break;
       case 'title':
         drawTitleOverlay(ctx, dims.w, dims.h, ov, time - ov.start);
@@ -164,7 +252,6 @@ function drawYouTubeLogo(ctx, w, h, variant) {
     ctx.stroke();
   }
 
-  // Play triangle
   ctx.shadowColor = 'transparent';
   const tw = w * 0.26;
   const th = h * 0.44;
@@ -178,11 +265,285 @@ function drawYouTubeLogo(ctx, w, h, variant) {
   ctx.restore();
 }
 
+function drawYouTubeWordmark(ctx, w, h) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+  ctx.shadowBlur = h * 0.24;
+  ctx.shadowOffsetY = h * 0.08;
+
+  // Pill backing for readability on bright video footage
+  roundRectPath(ctx, -w / 2, -h / 2, w, h, h * 0.34);
+  ctx.fillStyle = 'rgba(13, 16, 23, 0.88)';
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, h * 0.035);
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.stroke();
+  ctx.shadowColor = 'transparent';
+
+  // Red play badge on left
+  const iconH = h * 0.64;
+  const iconW = iconH * 1.42;
+  const iconCx = -w / 2 + h * 0.22 + iconW / 2;
+  ctx.save();
+  ctx.translate(iconCx, 0);
+  drawYouTubeLogo(ctx, iconW, iconH, 'red');
+  ctx.restore();
+
+  // Bold "YouTube" text
+  const textX = iconCx + iconW / 2 + h * 0.14;
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 ${Math.round(h * 0.54)}px Outfit, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('YouTube', textX, 1);
+  ctx.restore();
+}
+
+function drawYouTubeShorts(ctx, w, h) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+  ctx.shadowBlur = h * 0.22;
+  ctx.shadowOffsetY = h * 0.07;
+
+  roundRectPath(ctx, -w / 2, -h / 2, w, h, h * 0.36);
+  ctx.fillStyle = 'rgba(16, 18, 26, 0.9)';
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, h * 0.035);
+  ctx.strokeStyle = 'rgba(255, 30, 66, 0.55)';
+  ctx.stroke();
+  ctx.shadowColor = 'transparent';
+
+  // Stylized Shorts red lightning-S emblem
+  const ex = -w / 2 + h * 0.52;
+  const er = h * 0.32;
+  ctx.save();
+  ctx.translate(ex, 0);
+  ctx.rotate(-0.22);
+  ctx.fillStyle = '#ff0033';
+  roundRectPath(ctx, -er * 0.72, -er * 1.05, er * 1.44, er * 1.45, er * 0.65);
+  ctx.fill();
+  roundRectPath(ctx, -er * 0.72, -er * 0.4, er * 1.44, er * 1.45, er * 0.65);
+  ctx.fill();
+  ctx.rotate(0.22);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(-er * 0.26, -er * 0.38);
+  ctx.lineTo(-er * 0.26, er * 0.38);
+  ctx.lineTo(er * 0.44, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 ${Math.round(h * 0.5)}px Outfit, sans-serif`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Shorts', ex + h * 0.42, 1);
+  ctx.restore();
+}
+
+function drawLikeBellShare(ctx, w, h, localTime) {
+  const step = Math.floor(((localTime % 3.6) + 3.6) % 3.6 / 1.2); // 0=LIKE, 1=BELL, 2=SHARE
+  const items = [
+    { icon: '👍', label: 'LIKE', color: '#00d4ff' },
+    { icon: '🔔', label: 'BELL', color: '#ffb703' },
+    { icon: '↗️', label: 'SHARE', color: '#ff1e42' },
+  ];
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+  ctx.shadowBlur = h * 0.25;
+  ctx.shadowOffsetY = h * 0.08;
+
+  roundRectPath(ctx, -w / 2, -h / 2, w, h, h * 0.5);
+  ctx.fillStyle = 'rgba(13, 17, 25, 0.92)';
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, h * 0.035);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.stroke();
+  ctx.shadowColor = 'transparent';
+
+  const pad = h * 0.12;
+  const segW = (w - pad * 2) / 3;
+  const segH = h - pad * 2;
+
+  items.forEach((item, idx) => {
+    const sx = -w / 2 + pad + idx * segW;
+    const active = idx === step;
+    if (active) {
+      roundRectPath(ctx, sx + 2, -segH / 2, segW - 4, segH, segH / 2);
+      ctx.fillStyle = item.color;
+      ctx.fill();
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = active && idx !== 2 ? '#0b0d12' : '#ffffff';
+    ctx.font = `900 ${Math.round(segH * 0.4)}px Outfit, sans-serif`;
+    ctx.fillText(`${item.icon} ${item.label}`, sx + segW / 2, 1);
+  });
+
+  ctx.restore();
+}
+
+function drawThumbArrow(ctx, w, h, fill, stroke) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = h * 0.2;
+  ctx.shadowOffsetY = h * 0.08;
+
+  const shaftH = h * 0.36;
+  const headX = w * 0.06;
+
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.48, -shaftH / 2);
+  ctx.lineTo(headX, -shaftH / 2);
+  ctx.lineTo(headX, -h * 0.46);
+  ctx.lineTo(w * 0.48, 0);
+  ctx.lineTo(headX, h * 0.46);
+  ctx.lineTo(headX, shaftH / 2);
+  ctx.lineTo(-w * 0.48, shaftH / 2);
+  ctx.closePath();
+
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(4, h * 0.09);
+  ctx.strokeStyle = stroke;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawHighlightCircle(ctx, w, h, time) {
+  const pulse = 1 + Math.sin(time * 5.5) * 0.03;
+  ctx.save();
+  ctx.scale(pulse, pulse);
+  ctx.shadowColor = 'rgba(255, 30, 66, 0.65)';
+  ctx.shadowBlur = h * 0.14;
+
+  const rx = w * 0.44;
+  const ry = h * 0.44;
+  ctx.lineWidth = Math.max(6, Math.min(w, h) * 0.075);
+  ctx.strokeStyle = '#ff1e42';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Inner bright highlight ring
+  ctx.lineWidth = Math.max(2, Math.min(w, h) * 0.02);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, -Math.PI * 0.75, -Math.PI * 0.25);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawComicBurst(ctx, w, h, ov, localTime) {
+  const cfg = COMIC_BURSTS.find((c) => c.text === ov.text) || COMIC_BURSTS[0];
+  const pop = localTime < 0.2 ? 0.65 + 0.35 * (localTime / 0.2) : 1;
+  const spikes = 14;
+  const rxOut = w * 0.48;
+  const ryOut = h * 0.48;
+  const rxIn = w * 0.34;
+  const ryIn = h * 0.33;
+
+  ctx.save();
+  ctx.scale(pop, pop);
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = h * 0.16;
+  ctx.shadowOffsetY = h * 0.06;
+
+  ctx.beginPath();
+  for (let i = 0; i < spikes * 2; i++) {
+    const a = (i * Math.PI) / spikes;
+    const rx = i % 2 === 0 ? rxOut : rxIn;
+    const ry = i % 2 === 0 ? ryOut : ryIn;
+    const px = Math.cos(a) * rx;
+    const py = Math.sin(a) * ry;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+
+  const grad = ctx.createRadialGradient(0, 0, h * 0.05, 0, 0, w * 0.5);
+  grad.addColorStop(0, cfg.bg1);
+  grad.addColorStop(1, cfg.bg2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = Math.max(4, h * 0.045);
+  ctx.strokeStyle = cfg.stroke;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+
+  ctx.shadowColor = 'transparent';
+  ctx.rotate(-0.08);
+  ctx.font = `900 ${Math.round(h * 0.36)}px Outfit, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(4, h * 0.065);
+  ctx.strokeStyle = '#11141c';
+  ctx.strokeText(cfg.text, 0, 2);
+  ctx.fillStyle = cfg.textCol;
+  ctx.fillText(cfg.text, 0, 2);
+  ctx.restore();
+}
+
+function drawGamerBadge(ctx, w, h, ov) {
+  const cfg = GAMER_BADGES.find((b) => b.id === ov.badgeId) || GAMER_BADGES[0];
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
+  ctx.shadowBlur = h * 0.24;
+  ctx.shadowOffsetY = h * 0.08;
+
+  const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  grad.addColorStop(0, cfg.bg1);
+  grad.addColorStop(1, cfg.bg2);
+
+  roundRectPath(ctx, -w / 2, -h / 2, w, h, h * 0.48);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.lineWidth = Math.max(3, h * 0.055);
+  ctx.strokeStyle = cfg.border;
+  ctx.stroke();
+
+  // Top gloss sheen
+  ctx.shadowColor = 'transparent';
+  roundRectPath(ctx, -w / 2 + h * 0.14, -h / 2 + h * 0.08, w - h * 0.28, h * 0.32, h * 0.2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.fill();
+
+  ctx.fillStyle = cfg.textCol;
+  ctx.font = `900 ${Math.round(h * 0.44)}px Outfit, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${cfg.icon} ${cfg.text}`, 0, 2);
+  ctx.restore();
+}
+
+function drawEmojiSticker(ctx, w, h, emoji) {
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = h * 0.16;
+  ctx.shadowOffsetY = h * 0.05;
+  ctx.font = `${Math.round(Math.min(w, h) * 0.82)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, 0, h * 0.04);
+  ctx.restore();
+}
+
+function drawCustomImageSticker(ctx, w, h, mediaId) {
+  const img = mediaId ? mediaRegistry.get(mediaId) : null;
+  if (!img) return;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = Math.min(w, h) * 0.1;
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
 function drawSubscribeBell(ctx, w, h, localTime) {
-  // 4-second repeating animation cycle:
-  // 0..1.4s: Red SUBSCRIBE
-  // 1.4..1.7s: Click bounce
-  // 1.7..3.6s: Dark SUBSCRIBED + ringing golden bell + burst sparks
   const cycle = ((localTime % 4.0) + 4.0) % 4.0;
   const isSubscribed = cycle >= 1.55;
   const clickPop = cycle >= 1.4 && cycle < 1.75
@@ -192,7 +553,6 @@ function drawSubscribeBell(ctx, w, h, localTime) {
   ctx.save();
   ctx.scale(clickPop, clickPop);
 
-  // Outer pill container
   ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
   ctx.shadowBlur = h * 0.25;
   ctx.shadowOffsetY = h * 0.08;
@@ -206,7 +566,6 @@ function drawSubscribeBell(ctx, w, h, localTime) {
 
   ctx.shadowColor = 'transparent';
 
-  // Inner Subscribe Button
   const pad = h * 0.12;
   const bellSize = h - pad * 2;
   const btnW = w - bellSize - pad * 3;
@@ -224,7 +583,6 @@ function drawSubscribeBell(ctx, w, h, localTime) {
   ctx.textBaseline = 'middle';
   ctx.fillText(isSubscribed ? 'SUBSCRIBED ✓' : 'SUBSCRIBE', btnX + btnW / 2, 1);
 
-  // Notification Bell Circle
   const bellCx = w / 2 - pad - bellSize / 2;
   const bellCy = 0;
 
@@ -233,7 +591,6 @@ function drawSubscribeBell(ctx, w, h, localTime) {
   ctx.fillStyle = isSubscribed ? '#ffb703' : '#242c3d';
   ctx.fill();
 
-  // Bell swing animation right after subscribing
   let bellAngle = 0;
   if (cycle >= 1.6 && cycle < 2.8) {
     bellAngle = Math.sin((cycle - 1.6) * 26) * 0.34 * (1 - (cycle - 1.6) / 1.2);
@@ -252,12 +609,10 @@ function drawSubscribeBell(ctx, w, h, localTime) {
   ctx.closePath();
   ctx.fill();
 
-  // Bell clapper
   ctx.beginPath();
   ctx.arc(0, br * 0.78, br * 0.26, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ring arcs when active
   if (isSubscribed) {
     ctx.strokeStyle = '#161204';
     ctx.lineWidth = Math.max(2, bellSize * 0.045);
@@ -270,7 +625,6 @@ function drawSubscribeBell(ctx, w, h, localTime) {
   }
   ctx.restore();
 
-  // Mini celebratory burst sparks right on click
   if (cycle >= 1.55 && cycle < 2.15) {
     const p = (cycle - 1.55) / 0.6;
     ctx.save();
@@ -316,7 +670,6 @@ function drawChannelBadge(ctx, w, h, cfg) {
 
   ctx.shadowColor = 'transparent';
 
-  // Avatar Circle
   const pad = h * 0.12;
   const avR = (h - pad * 2) / 2;
   const avX = -w / 2 + pad + avR;
@@ -343,14 +696,12 @@ function drawChannelBadge(ctx, w, h, cfg) {
   }
   ctx.restore();
 
-  // Avatar ring
   ctx.beginPath();
   ctx.arc(avX, avY, avR, 0, Math.PI * 2);
   ctx.strokeStyle = t.accent;
   ctx.lineWidth = Math.max(2, h * 0.035);
   ctx.stroke();
 
-  // Channel Name + Tagline
   const textX = avX + avR + h * 0.16;
   const maxTextW = w - (textX + w / 2) - h * 0.24;
 
@@ -442,12 +793,11 @@ function drawTitleOverlay(ctx, w, h, ov, localTime) {
   ctx.restore();
 }
 
-// Hit-testing in normalized canvas coordinates (0..1)
+// Hit-testing in normalized canvas coordinates (0..1), accounting for overlay rotation
 export function hitTestOverlay(state, time, nx, ny, canvasW, canvasH) {
   const px = nx * canvasW;
   const py = ny * canvasH;
 
-  // Check top-most first (reverse order)
   for (let i = state.overlays.length - 1; i >= 0; i--) {
     const ov = state.overlays[i];
     if (time < ov.start || time > ov.end) continue;
@@ -457,21 +807,27 @@ export function hitTestOverlay(state, time, nx, ny, canvasW, canvasH) {
     const dims = getOverlayDimensions(ov, canvasW, canvasH);
     const pad = Math.max(10, Math.min(canvasW, canvasH) * 0.02);
 
-    // Check resize handle first if selected
+    // Transform touch point into overlay's local unrotated space
+    const dx = px - cx;
+    const dy = py - cy;
+    const rotRad = -((ov.rotation || 0) * Math.PI) / 180;
+    const lx = dx * Math.cos(rotRad) - dy * Math.sin(rotRad);
+    const ly = dx * Math.sin(rotRad) + dy * Math.cos(rotRad);
+
     if (state.selectedOverlayId === ov.id) {
-      const hx = cx + dims.w / 2 + pad;
-      const hy = cy + dims.h / 2 + pad;
+      const hx = dims.w / 2 + pad;
+      const hy = dims.h / 2 + pad;
       const handleRadius = Math.max(24, Math.min(canvasW, canvasH) * 0.045);
-      if (Math.hypot(px - hx, py - hy) <= handleRadius) {
+      if (Math.hypot(lx - hx, ly - hy) <= handleRadius) {
         return { overlay: ov, mode: 'resize' };
       }
     }
 
     if (
-      px >= cx - dims.w / 2 - pad &&
-      px <= cx + dims.w / 2 + pad &&
-      py >= cy - dims.h / 2 - pad &&
-      py <= cy + dims.h / 2 + pad
+      lx >= -dims.w / 2 - pad &&
+      lx <= dims.w / 2 + pad &&
+      ly >= -dims.h / 2 - pad &&
+      ly <= dims.h / 2 + pad
     ) {
       return { overlay: ov, mode: 'drag' };
     }

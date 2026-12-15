@@ -6,7 +6,9 @@ export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
+    this.videoGain = null;
     this.destNode = null;
+    this.videoSources = new WeakMap();
     this.lastBeatStep = -1;
     this.customSource = null;
     this.triggeredSfx = new Set();
@@ -17,11 +19,20 @@ export class AudioEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
+
+      this.destNode = this.ctx.createMediaStreamDestination();
+
+      // Music & Sound FX bus
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = 0.65;
-      this.destNode = this.ctx.createMediaStreamDestination();
       this.masterGain.connect(this.ctx.destination);
       this.masterGain.connect(this.destNode);
+
+      // Imported Video Voice / Sound bus (routed to BOTH preview speakers and export stream!)
+      this.videoGain = this.ctx.createGain();
+      this.videoGain.gain.value = 1.0;
+      this.videoGain.connect(this.ctx.destination);
+      this.videoGain.connect(this.destNode);
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -29,14 +40,50 @@ export class AudioEngine {
     return this.ctx;
   }
 
+  connectVideoElement(videoEl) {
+    if (!videoEl) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.videoGain) return;
+    if (this.videoSources.has(videoEl)) return;
+    try {
+      const srcNode = ctx.createMediaElementSource(videoEl);
+      srcNode.connect(this.videoGain);
+      this.videoSources.set(videoEl, srcNode);
+    } catch {
+      // Element already connected or unsupported
+    }
+  }
+
   getAudioStream() {
     this.ensureContext();
     return this.destNode ? this.destNode.stream : null;
   }
 
-  setVolume(vol, muted) {
-    if (!this.masterGain || !this.ctx) return;
-    this.masterGain.gain.setTargetAtTime(muted ? 0 : Math.max(0, Math.min(1, vol)), this.ctx.currentTime, 0.02);
+  setVolume(musicVol, muted, videoVol = null) {
+    if (!this.ctx) return;
+    if (this.masterGain) {
+      this.masterGain.gain.setTargetAtTime(
+        muted ? 0 : Math.max(0, Math.min(1, musicVol)),
+        this.ctx.currentTime,
+        0.02
+      );
+    }
+    if (this.videoGain && videoVol !== null) {
+      this.videoGain.gain.setTargetAtTime(
+        muted ? 0 : Math.max(0, Math.min(1.5, videoVol)),
+        this.ctx.currentTime,
+        0.02
+      );
+    }
+  }
+
+  setVideoVolume(videoVol, muted) {
+    if (!this.videoGain || !this.ctx) return;
+    this.videoGain.gain.setTargetAtTime(
+      muted ? 0 : Math.max(0, Math.min(1.5, videoVol)),
+      this.ctx.currentTime,
+      0.02
+    );
   }
 
   resetPlaybackTracking() {
@@ -85,8 +132,8 @@ export class AudioEngine {
 
   // Called each animation frame while playing
   tick(state, time) {
+    this.setVolume(state.musicVolume ?? 0.65, state.muted, state.videoVolume ?? 1.0);
     if (state.muted) return;
-    this.setVolume(state.musicVolume, state.muted);
 
     // 1. Trigger scheduled timeline SFX
     for (const ev of state.sfxEvents) {
