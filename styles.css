@@ -59,9 +59,12 @@ input {
 /* App Shell Grid */
 .app-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 60px minmax(0, 1fr) 174px;
   width: 100%;
+  max-width: 100vw;
   height: 100dvh;
+  overflow: hidden;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   padding-left: env(safe-area-inset-left);
@@ -81,6 +84,8 @@ input {
   backdrop-filter: blur(14px);
   z-index: 20;
   gap: 12px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .brand {
@@ -106,6 +111,7 @@ input {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .brand-text h1 {
@@ -137,6 +143,7 @@ input {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .history-group {
@@ -237,6 +244,7 @@ input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -245,6 +253,7 @@ input {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   padding: 14px 16px 10px;
   gap: 10px;
 }
@@ -253,6 +262,7 @@ input {
   position: relative;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -260,7 +270,7 @@ input {
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-subtle);
   overflow: hidden;
-  padding: 12px;
+  padding: 10px;
 }
 
 .canvas-frame {
@@ -268,36 +278,34 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
   max-width: 100%;
   max-height: 100%;
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  height: auto;
-  border-radius: 10px;
-  overflow: visible;
-  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.65);
-}
-
-.canvas-frame.aspect-9-16 {
-  aspect-ratio: 9 / 16;
-  width: auto;
-  height: 100%;
-}
-
-.canvas-frame.aspect-1-1 {
-  aspect-ratio: 1 / 1;
-  width: auto;
-  height: 100%;
+  overflow: hidden;
 }
 
 #previewCanvas {
-  width: 100%;
-  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
   display: block;
   border-radius: 10px;
   background: #000;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
   touch-action: none;
   cursor: grab;
+}
+
+.canvas-frame.aspect-9-16 #previewCanvas {
+  aspect-ratio: 9 / 16;
+}
+
+.canvas-frame.aspect-1-1 #previewCanvas {
+  aspect-ratio: 1 / 1;
 }
 
 #previewCanvas:active {
@@ -1328,17 +1336,24 @@ input[type='range']::-webkit-slider-thumb {
 /* iPad Portrait & Narrow Tablet Layout */
 @media (max-width: 960px) {
   .app-shell {
-    grid-template-rows: 58px minmax(0, 1fr) 156px;
+    grid-template-rows: 56px minmax(0, 1fr) 152px;
   }
 
   .workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(220px, 46%) minmax(0, 54%);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .stage-viewport {
+    flex: none;
+    height: clamp(200px, 32dvh, 340px);
+    padding: 8px;
   }
 
   .inspector {
     border-left: none;
     border-top: 1px solid var(--border-subtle);
+    min-width: 0;
   }
 
   .stage-column {
@@ -1352,6 +1367,118 @@ input[type='range']::-webkit-slider-thumb {
 
   .timeline-hints {
     display: none;
+  }
+}
+
+/* Mobile Phone Portrait Layout (Pixel / iPhone) */
+@media (max-width: 640px) {
+  .app-shell {
+    grid-template-rows: 52px minmax(0, 1fr) 144px;
+  }
+
+  .topbar {
+    padding: 0 8px;
+    gap: 6px;
+  }
+
+  .brand {
+    gap: 6px;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .brand-text h1 {
+    display: none;
+  }
+
+  .brand-tag {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .history-group {
+    gap: 4px;
+    padding-right: 4px;
+  }
+
+  .icon-btn,
+  .secondary-btn,
+  .primary-btn {
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  #snapBtn span {
+    display: none;
+  }
+
+  .stage-viewport {
+    height: clamp(185px, 27dvh, 250px);
+    padding: 6px;
+  }
+
+  .transport-bar {
+    padding: 5px 7px;
+    gap: 6px;
+  }
+
+  .transport-left,
+  .transport-center,
+  .transport-right {
+    gap: 5px;
+  }
+
+  .touch-chip {
+    min-height: 36px;
+    padding: 0 8px;
+    font-size: 0.74rem;
+    gap: 4px;
+  }
+
+  .transport-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .play-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .timecode {
+    font-size: 0.74rem;
+    min-width: auto;
+    padding: 0 2px;
+  }
+
+  .tool-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 6px;
+    gap: 3px;
+  }
+
+  .tab-btn {
+    min-height: 46px;
+    font-size: 0.65rem;
+    padding: 2px;
+  }
+
+  .timeline-dock {
+    min-width: 0;
+  }
+
+  .timeline-scroll {
+    padding: 0 8px;
   }
 }
 
