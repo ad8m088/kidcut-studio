@@ -90,6 +90,32 @@ function getPreviewDimensions(aspect) {
   return { w: 1920, h: 1080 };
 }
 
+const stageViewport = document.getElementById('stageViewport');
+
+function fitCanvasToStage() {
+  const rect = stageViewport.getBoundingClientRect();
+  const styles = getComputedStyle(stageViewport);
+  const padX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+  const padY = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+  const availW = Math.max(120, rect.width - padX);
+  const availH = Math.max(80, rect.height - padY);
+
+  const aspect = previewCanvas.width / Math.max(1, previewCanvas.height);
+  let cssW = availW;
+  let cssH = cssW / aspect;
+  if (cssH > availH) {
+    cssH = availH;
+    cssW = cssH * aspect;
+  }
+  previewCanvas.style.width = `${Math.floor(cssW)}px`;
+  previewCanvas.style.height = `${Math.floor(cssH)}px`;
+}
+
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => fitCanvasToStage()).observe(stageViewport);
+}
+window.addEventListener('resize', fitCanvasToStage);
+
 function syncCanvasAspect() {
   const state = history.state;
   const dims = getPreviewDimensions(state.aspect);
@@ -103,6 +129,7 @@ function syncCanvasAspect() {
 
   const resLabel = state.resolution.toUpperCase();
   resBadgeBtn.textContent = `${resLabel} • ${state.aspect}`;
+  fitCanvasToStage();
 }
 
 // =========================================================
